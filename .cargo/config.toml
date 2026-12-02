@@ -1,0 +1,4 @@
+# Workaround: CLT 26.6 linker can't parse MacOSX27.0 SDK stubs (arm64e.x1).
+# Remove once Command Line Tools are updated to match the SDK.
+[env]
+SDKROOT = "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk"
