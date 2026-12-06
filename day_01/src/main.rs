@@ -14,8 +14,8 @@ fn main() {
         *e += 1;
     }
 
-
     let mut heap = BinaryHeap::new();
+    
     for (key, value) in count_map.iter() {
         heap.push((-value, key));
     }
