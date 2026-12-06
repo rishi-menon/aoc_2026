@@ -39,24 +39,24 @@ fn main() {
 
             let x4 = (x1 + x2 - (y1 - y2)) as f32 / 2f32;
             let y4 = (y1 + y2 - (x2 - x1)) as f32 / 2f32;
-            println!("Point: ({}, {}), ({}, {}), ({}, {}), ({}, {})", x1, y1, x2, y2, (x1 + x2 + y1 - y2), (y1 + y2 + x2 - x1), (x1 + x2 - y1 + y2), (y1 + y2 + x2 - x1));
+            
+            if
+                0f32 <= x3 && x3 <= num_x as f32 &&
+                0f32 <= y3 && y3 <= num_y as f32 &&
+                0f32 <= x4 && x4 <= num_x as f32 &&
+                0f32 <= y4 && y4 <= num_y as f32 &&
+                x3.fract() == 0.0 && y3.fract() == 0.0 && x4.fract() == 0.0 && y4.fract() == 0.0 &&
+                points_set.contains(&(x3 as i32, y3 as i32)) && points_set.contains(&(x4 as i32, y4 as i32))
+            {
+                // For part 1
+                // if x3 == x1 as f32 || x3 == x2 as f32 || y3 == y1 as f32 || y3 == y2 as f32  {
+                //     println!("Found axis square: ({}, {}), ({}, {}), ({}, {}), ({}, {})", x1, y1, x2, y2, x3, y3, x4, y4);
+                //     counter += 1;
+                // }
 
-            // if 
-            //     0 <= x3 && x3 <= num_x && 
-            //     0 <= y3 && y3 <= num_y &&
-            //     0 <= x4 && x4 <= num_x && 
-            //     0 <= y4 && y4 <= num_y && 
-            //     points_set.contains(&(x3, y3)) && 
-            //     points_set.contains(&(x4, y4))
-            // {
-                
-            //     if x3 - x1 == 0  {
-            //         // println!("Found square: ({}, {}), ({}, {}), ({}, {}), ({}, {})", x1, y1, x2, y2, x3, y3, x4, y4);
-            //         println!("Found square: ({}, {}), ({}, {}), ({}, {}), ({}, {})", x1, y1, x2, y2, (x1 + x2 + y1 - y2), (y1 + y2 + x2 - x1), (x1 + x2 - y1 + y2), (y1 + y2 + x2 - x1));
-            //         counter += 1;
-            //     }
-
-            // }
+                // For part 2
+                counter += 1;
+            }
 
         }
     }

@@ -3,8 +3,8 @@ use std::{collections::HashMap, fs, ops::Index, println};
 
 fn main() {
     println!("Hello, world!");
-    // let file_path = "src/input.txt";
-    let file_path = "src/input_main.txt";
+    let file_path = "src/input.txt";
+    // let file_path = "src/input_main.txt";
     
     let line = fs::read_to_string(file_path).expect("Should have been able to read the file");
     // println!("{:?}", a.chars().nth(0));
