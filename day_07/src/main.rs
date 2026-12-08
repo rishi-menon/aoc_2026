@@ -38,33 +38,33 @@ fn main() {
             map_nodes.insert(node.to_string(), Node::Between(x.to_string(), y.to_string()));
 
             // Insert the 2 extrapolates
-            match map_nodes.entry(x.to_string()) {
-                Entry::Occupied(mut e) => {
-                    if let Node::Known(_, _) = e.get() {
-                        continue;
-                    }
-                    println!("{:?}", cur_line);
-                    println!("{:?}", e);
-                    e.insert(Node::Extrapolate(y.to_string(), node.to_string()) );
-                }
-                Entry::Vacant(e) => {
-                    e.insert(Node::Extrapolate(y.to_string(), node.to_string()) );
-                }
-            }
+            // match map_nodes.entry(x.to_string()) {
+            //     Entry::Occupied(mut e) => {
+            //         if let Node::Known(_, _) = e.get() {
+            //             continue;
+            //         }
+            //         println!("{:?}", cur_line);
+            //         println!("{:?}", e);
+            //         e.insert(Node::Extrapolate(y.to_string(), node.to_string()) );
+            //     }
+            //     Entry::Vacant(e) => {
+            //         e.insert(Node::Extrapolate(y.to_string(), node.to_string()) );
+            //     }
+            // }
             
-            match map_nodes.entry(y.to_string()) {
-                Entry::Occupied(mut e) => {
-                    if let Node::Known(_, _) = e.get() {
-                        continue;
-                    }
-                    println!("{:?}", cur_line);
-                    println!("{:?}", e);
-                    e.insert(Node::Extrapolate(x.to_string(), node.to_string()) );
-                }
-                Entry::Vacant(e) => {
-                    e.insert(Node::Extrapolate(y.to_string(), node.to_string()) );
-                }
-            }
+            // match map_nodes.entry(y.to_string()) {
+            //     Entry::Occupied(mut e) => {
+            //         if let Node::Known(_, _) = e.get() {
+            //             continue;
+            //         }
+            //         println!("{:?}", cur_line);
+            //         println!("{:?}", e);
+            //         e.insert(Node::Extrapolate(x.to_string(), node.to_string()) );
+            //     }
+            //     Entry::Vacant(e) => {
+            //         e.insert(Node::Extrapolate(y.to_string(), node.to_string()) );
+            //     }
+            // }
         }
         else if remaining.contains("at") {
             let (_, remaining) = remaining.split_once("at ").unwrap();
@@ -84,19 +84,19 @@ fn main() {
             map_nodes.insert(node.to_string(), Node::Relative(x, y, node_rel.to_string()));
 
             // let t = map_nodes.entry(node_rel.to_string());
-            match map_nodes.entry(node_rel.to_string()) {
-                Entry::Occupied(mut e) => {
-                    if let Node::Known(_, _) = e.get() {
-                        continue;
-                    }
-                    // println!("{:?}", cur_line);
-                    // println!("{:?}", e);
-                    e.insert(Node::Relative(x, y, node.to_string()) );
-                }
-                Entry::Vacant(e) => {
-                    e.insert(Node::Relative(x, y, node.to_string()) );
-                }
-            }
+            // match map_nodes.entry(node_rel.to_string()) {
+            //     Entry::Occupied(mut e) => {
+            //         if let Node::Known(_, _) = e.get() {
+            //             continue;
+            //         }
+            //         // println!("{:?}", cur_line);
+            //         // println!("{:?}", e);
+            //         e.insert(Node::Relative(x, y, node.to_string()) );
+            //     }
+            //     Entry::Vacant(e) => {
+            //         e.insert(Node::Relative(x, y, node.to_string()) );
+            //     }
+            // }
         }
     }
 
@@ -111,15 +111,15 @@ fn main() {
     println!("Starting now");
 
     while true {
-        break;
-        // if let Node::Known(x, y) = map_nodes.get("SHOVEL").unwrap() {
-        //     println!("Found shovel at: {x}, {y}");
-        //     break;
-        // }
-        if let Node::Known(x, y) = map_nodes.get("X").unwrap() {
+        // break;
+        if let Node::Known(x, y) = map_nodes.get("SHOVEL").unwrap() {
             println!("Found shovel at: {x}, {y}");
             break;
         }
+        // if let Node::Known(x, y) = map_nodes.get("X").unwrap() {
+        //     println!("Found shovel at: {x}, {y}");
+        //     break;
+        // }
 
         // let known_nodes: HashSet<String> = map_nodes.iter().filter(|(_, x)| matches!(x, Node::Known(_, _) )).map(|(x,y)| x.to_string()).collect();
         let unknown_nodes: Vec<(String, Node)> = map_nodes
