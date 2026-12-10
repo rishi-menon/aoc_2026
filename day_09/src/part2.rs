@@ -340,7 +340,7 @@ fn process_grid_with_assumptions(grid: &Grid, depth: u32) -> Result<Grid, ()> {
             None
         }
         // Only make simple assumptions 
-        else if tile.possible_states.count_ones() != 2 {
+        else if ! (tile.possible_states.count_ones() == 2 && tile.known_states.count_ones() == 1) {
             None
         }
         else {
@@ -350,11 +350,16 @@ fn process_grid_with_assumptions(grid: &Grid, depth: u32) -> Result<Grid, ()> {
     }).collect();
 
     if depth == 0 {
-        println!("-- number of assumptions: {}", nodes.len())
+        print_grid(&grid);
     }
-    else if depth == 1 {
-        println!("  -- number of assumptions: {}", nodes.len())
+    
+    if depth < 80 {
+        for _ in 0..depth {
+            print!(" ");
+        }
+        println!("-> number of assumptions: {}", nodes.len())
     }
+
     
     if nodes.len() == 0 {
         // No assumptions
@@ -387,12 +392,14 @@ fn solve_grid(grid: &Grid) -> Grid {
         grid = new_grid;
     }
 }
-fn main() {
-    println!("Hello, world!");
-    
-    let file_path = "src/input.txt";
-    // let file_path = "src/input_main.txt";
 
+fn main() {
+    // let file_path = "src/input.txt";
+    let file_path = "src/input_main.txt";
+    solve_file(file_path);
+}
+
+fn solve_file(file_path: &str) -> i64 {
     let mut grid = Grid::new();
     for line in fs::read_to_string(file_path).expect("Should have been able to read the file").lines() {
         let row: Vec<Tile> = line.chars().map(|x| {
@@ -437,5 +444,21 @@ fn main() {
     let timing = calculate_timing(&final_grid);
     println!("");
     println!("Time to print grid: {}", timing);
+    timing
+}
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn grid_1() {
+        assert_eq!(solve_file("src/input_test_1.txt"), 662985);
+    }
+
+    #[test]
+    fn grid_2() {
+        assert_eq!(solve_file("src/input_test_2.txt"), 2663193);
+    }
 }
