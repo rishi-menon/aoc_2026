@@ -47,6 +47,13 @@ fn main() {
     let start = start.parse::<i64>().unwrap() + 100000000000000i64 - 1;
     let target_len = target_len.parse::<i64>().unwrap();
 
+    for i in 0..10 {
+        for j in 0..=i {
+            print!("{:<5}", 2*i-j);
+        }
+        println!("");
+    }
+
     println!("{}", seed);
     println!("{}", start);
     println!("{}", target_len);
