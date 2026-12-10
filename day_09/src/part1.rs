@@ -148,6 +148,7 @@ fn process_grid(grid: &Vec<Vec<i32>>) -> Vec<Vec<i32>> {
 }
 
 fn calculate_timing(grid: &Vec<Vec<i32>>) -> i64 {
+    println!("");
     let mut timing: i64 = 0;
     for (py, row) in grid.iter().enumerate() {
         for (px, tile) in row.iter().enumerate() {
@@ -162,6 +163,7 @@ fn calculate_timing(grid: &Vec<Vec<i32>>) -> i64 {
                 _ => panic!("Unknown cost for tile: {tile}"),
             };
             let position_factor = 1 + 1000 * (px as i64) + 1 * (py as i64);
+            println!("{} x {}", base_cost, position_factor);
             timing += base_cost * position_factor;
         }
     }

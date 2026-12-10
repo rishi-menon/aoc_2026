@@ -71,6 +71,7 @@ fn print_grid(grid: &Grid) {
 
 
 fn calculate_timing(grid: &Grid) -> i64 {
+    // println!("");
     let mut timing: i64 = 0;
     for (py, row) in grid.iter().enumerate() {
         for (px, tile) in row.iter().enumerate() {
@@ -92,10 +93,12 @@ fn calculate_timing(grid: &Grid) -> i64 {
                 0
             }
             else {
-                panic!("{}, {}, ({:?})", px, py, tile)
+                0
+                // panic!("{}, {}, ({:?})", px, py, tile)
             };
 
             let position_factor = 1 + 1000 * (px as i64) + 1 * (py as i64);
+            // println!("{} x {}", base_cost, position_factor);
             timing += base_cost * position_factor;
         }
     }
@@ -174,8 +177,8 @@ fn process_tile(grid: &Grid, px: i32, py: i32) -> Tile {
         return Tile::new(new_known_states, NONE_DIR);
     }
     // No inferance
-    // return Tile::new(new_known_states, new_possible_states);
-    return tile;
+    return Tile::new(new_known_states, new_possible_states);
+    // return tile;
 
 }
 
@@ -212,7 +215,7 @@ fn process_grid_deterministic(grid: &Grid) -> Grid {
 fn main() {
     println!("Hello, world!");
     
-    // let file_path = "src/input.txt";
+    let file_path = "src/input.txt";
     let file_path = "src/input_main.txt";
 
     let mut grid = Grid::new();
@@ -248,7 +251,7 @@ fn main() {
     let new_grid = process_grid_deterministic(&grid);
 
 
-    let timing = calculate_timing(&grid);
+    let timing = calculate_timing(&new_grid);
     println!("");
     println!("Time to print grid: {}", timing);
 
