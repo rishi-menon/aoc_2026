@@ -66,7 +66,6 @@ fn print_grid(grid: &Grid) {
         }
         println!("");
     }
-
 }
 
 
@@ -115,8 +114,17 @@ fn get_opposite_direction(state: u8) -> u8 {
         _ => panic!("Should not happen"),
     }
 }
+fn get_direction_vec(state: u8) -> (i32, i32) {
+    match state {
+        RIGHT => (1, 0),
+        LEFT => (-1, 0),
+        UP => (0, -1),
+        DOWN => (0, 1),
+        _ => panic!("Should not happen"),
+    }
+}
 
-fn process_tile(grid: &Grid, px: i32, py: i32) -> Tile {
+fn process_tile(grid: &Grid, px: i32, py: i32) -> Result<Tile, ()> {
     let ny = grid.len() as i32;
     let nx = grid[0].len() as i32;
 
@@ -125,7 +133,7 @@ fn process_tile(grid: &Grid, px: i32, py: i32) -> Tile {
     
     // Nothing to infer about this tile
     if tile.possible_states == NONE_DIR {
-        return tile
+        return Ok(tile)
     }
     
     let mut new_known_states = tile.known_states;
@@ -168,55 +176,222 @@ fn process_tile(grid: &Grid, px: i32, py: i32) -> Tile {
 
     // println!("\nrishi {}, {}", new_known_states, new_possible_states);
 
-    // TODO: Handle contradiction here ?
     if new_known_states.count_ones() + new_possible_states.count_ones() == 2 {
         assert!( (new_known_states | new_possible_states).count_ones() == 2 );
-        return Tile::new(new_known_states | new_possible_states, NONE_DIR);
+        return Ok(Tile::new(new_known_states | new_possible_states, NONE_DIR));
     }
     else if new_known_states.count_ones() == 2 {
-        return Tile::new(new_known_states, NONE_DIR);
+        return Ok(Tile::new(new_known_states, NONE_DIR));
     }
-    // No inferance
-    return Tile::new(new_known_states, new_possible_states);
+
+    // Check for contradictions
+    if 
+        new_known_states.count_ones() > 2 ||
+        (new_known_states.count_ones() < 2 && new_known_states.count_ones() + new_possible_states.count_ones() < 2)
+    {
+        return Err(());
+    }
+
+    // No inference
     // return tile;
+    return Ok(Tile::new(new_known_states, new_possible_states));
 
 }
 
-fn process_grid_once(grid: &Grid) -> Grid {
+fn process_grid_once(grid: &Grid) -> Result<Grid, ()> {
     let mut new_grid = Grid::new();
     for (py, row) in grid.iter().enumerate() {
         let mut new_row = Vec::new();
         for (px, tile) in row.iter().enumerate() {
-            new_row.push( process_tile(grid, px as i32, py as i32) )
+            let new_tile = process_tile(grid, px as i32, py as i32)?;
+            new_row.push(new_tile)
         }
         new_grid.push(new_row);
     }
-    new_grid
+    Ok(new_grid)
 }
 
-fn process_grid_deterministic(grid: &Grid) -> Grid {
+fn check_continuous_path(grid: &Grid) -> Result<bool, ()> {
+    // grid is partially solved. Dont assume its fully solved
+    // Return true if there is a continuous path
+    // Return false if not enough info
+    // Return Err if we run into a contradiction
+
+    // let starting_node = (0i32, 0i32);
+    // let starting_node = 
+    let cols = grid[0].len();
+    let starting_node = grid.iter().flatten().enumerate().filter_map(|(n, tile)| {
+        let py = n / cols;
+        let px = n % cols;
+
+        if tile.possible_states == NONE_DIR && tile.known_states != NONE_DIR {
+            Some((px as i32, py as i32))
+        }
+        else {
+            None
+        }
+    }).next();
+
+    if starting_node.is_none() {
+        // Not enough info
+        return Ok(false);
+    }
+    let starting_node = starting_node.unwrap();
+
+    // println!("starting node: {:?}", starting_node);
+    // assert!(grid[0][0].possible_states == NONE_DIR && grid[0][0].known_states != NONE_DIR);
+    
+    let mut cur_node = starting_node;
+    let mut incoming_dir = {
+        let mut res = None;
+        for dir in [UP, RIGHT, DOWN, LEFT] {
+            if grid[cur_node.1 as usize][cur_node.0 as usize].known_states & dir != NONE_DIR {
+                res = Some(dir);
+                break
+            }
+        }
+        res.unwrap()
+    };
+    let mut loop_length = 0;
+
+    loop {
+        let (px, py) = cur_node;
+        let tile = grid[py as usize][px as usize];
+        
+        if tile.possible_states != NONE_DIR {
+            // Not solved yet
+            return Ok(false);
+        }
+
+        let next_direction = tile.known_states & !incoming_dir;
+        if next_direction.count_ones() > 1 {
+            // Contradiction
+            return Err(());
+        }
+        else if next_direction.count_ones() < 1 {
+            // Contradiction
+            return Err(());
+        }
+        
+        let (dx, dy) = get_direction_vec(next_direction);
+        cur_node = (px + dx, py + dy);
+        incoming_dir = get_opposite_direction(next_direction);
+        loop_length += 1;
+
+        if cur_node == starting_node {
+            break;
+        }
+    }
+
+    // Count number of elements that are not an obstruction
+    let expected_length = grid.iter().flatten().filter(|x| {
+        // Remove all obstructions
+        if x.possible_states == NONE_DIR && x.known_states == NONE_DIR { false } else { true }
+    }).count();
+    
+    // println!("loop length: {}, expected_len: {}", loop_length, expected_length);
+    if loop_length == expected_length {
+        Ok(true)
+    }
+    else {
+        // Contradiction
+        return Err(());
+    }
+}
+
+fn process_grid_deterministic(grid: &Grid) -> Result<Grid, ()> {
     let mut grid = grid.clone();
     for i in 0..1000 {
-        println!("");
-        println!("");
-        println!("--- Step: {}", i);
-        let new_grid = process_grid_once(&grid);
-        if grid == new_grid {
-            println!("Same grid");
-            return new_grid;
+        // println!("");
+        // println!("");
+        // println!("--- Step: {}", i);
+        let new_grid = process_grid_once(&grid)?;
+
+        // Check if partially solved grid has a small closed loop
+        if check_continuous_path(&new_grid)? {
+            return Ok(new_grid);
         }
-        print_grid(&new_grid);
+
+        if grid == new_grid {
+            // println!("Same grid");
+            return Ok(new_grid);
+        }
+        // print_grid(&new_grid);
         grid = new_grid;
     }
     // assert!(grid == process_grid(&grid));
     panic!("Potentially detected infinite loop... This should never happen");
 }
 
+fn process_grid_with_assumptions(grid: &Grid, depth: u32) -> Result<Grid, ()> {
+    // Run deterministic once at the start
+    let mut grid = process_grid_deterministic(&grid)?;
+    
+    // println!("Assumption grid: ");
+    // print_grid(&grid);
+
+    let cols = grid[0].len();
+    // Find node with an assumption
+    let nodes: Vec<_> = grid.iter().flatten().enumerate().filter_map(|(n, tile)| {
+        let py = n / cols;
+        let px = n % cols;
+        
+        if tile.possible_states == NONE_DIR {
+            None
+        }
+        // Only make simple assumptions 
+        else if tile.possible_states.count_ones() != 2 {
+            None
+        }
+        else {
+            Some((px, py, tile))
+        }
+
+    }).collect();
+
+    if depth == 0 {
+        println!("-- number of assumptions: {}", nodes.len())
+    }
+    else if depth == 1 {
+        println!("  -- number of assumptions: {}", nodes.len())
+    }
+    
+    if nodes.len() == 0 {
+        // No assumptions
+        return Ok(grid);
+    }
+    let (px, py, _) = nodes[0];
+    let old_possible_states = grid[py][px].possible_states;
+    // Make an assumption
+    for dir in [UP, RIGHT, DOWN, LEFT] {
+        if old_possible_states & dir != NONE_DIR {
+            // println!("-- Node (Tile known_states: {}, possible_states: {}) at ({}, {}): Making assumption {}", grid[py][px].known_states, old_possible_states, px, py, dir);
+            grid[py][px].possible_states = dir;
+            if let Ok(g) = process_grid_with_assumptions(&grid, depth+1) {
+                return Ok(g);
+            }
+        }
+    }
+    // None of the assumptions worked, so return an Err
+    return Err(());
+
+}
+
+fn solve_grid(grid: &Grid) -> Grid {
+    let mut grid = grid.clone();
+    loop {
+        let new_grid = process_grid_with_assumptions(&grid, 0).unwrap();
+        if grid == new_grid {
+            return new_grid;
+        }
+        grid = new_grid;
+    }
+}
 fn main() {
     println!("Hello, world!");
     
     let file_path = "src/input.txt";
-    let file_path = "src/input_main.txt";
+    // let file_path = "src/input_main.txt";
 
     let mut grid = Grid::new();
     for line in fs::read_to_string(file_path).expect("Should have been able to read the file").lines() {
@@ -243,15 +418,23 @@ fn main() {
     println!("Grid {} x {}", ny, nx);
     println!("--- Step: starting");
     print_grid(&grid);
-
-
+    println!("");
+    
+    
     // let new_tile = process_tile(&grid, 1, 2);
-    // println!("\n{}, ({:?})", new_tile.get_char(), new_tile);
+    // println!("\n{}, ({:?})", new_tile.get_char(), new_tile);    
+    // let new_grid = process_grid_deterministic(&grid).unwrap();
 
-    let new_grid = process_grid_deterministic(&grid);
+    // println!("check_continuous: {:?}", check_continuous_path(&grid));
 
+    let final_grid = solve_grid(&grid);
+    
+    println!("");
+    println!("");
+    println!("Final grid:");
+    print_grid(&final_grid);
 
-    let timing = calculate_timing(&new_grid);
+    let timing = calculate_timing(&final_grid);
     println!("");
     println!("Time to print grid: {}", timing);
 
