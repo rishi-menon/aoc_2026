@@ -1,5 +1,5 @@
 use core::panic;
-use std::{fs, print, println};
+use std::{collections::HashSet, fs, print, println};
 
 const NONE_DIR: u8       = 0b000000;
 const UP: u8             = 0b000001;
@@ -211,36 +211,10 @@ fn process_grid_once(grid: &Grid) -> Result<Grid, ()> {
     Ok(new_grid)
 }
 
-fn check_continuous_path(grid: &Grid) -> Result<bool, ()> {
-    // grid is partially solved. Dont assume its fully solved
-    // Return true if there is a continuous path
-    // Return false if not enough info
-    // Return Err if we run into a contradiction
+fn check_continuous_path_single(grid: &Grid, starting_node: (i32, i32)) -> Result<(bool, HashSet<(i32, i32)>), ()> {
+    let starting_tile = grid[starting_node.1 as usize][starting_node.0 as usize];
+    assert!(starting_tile.possible_states == NONE_DIR && starting_tile.known_states != NONE_DIR);
 
-    // let starting_node = (0i32, 0i32);
-    // let starting_node = 
-    let cols = grid[0].len();
-    let starting_node = grid.iter().flatten().enumerate().filter_map(|(n, tile)| {
-        let py = n / cols;
-        let px = n % cols;
-
-        if tile.possible_states == NONE_DIR && tile.known_states != NONE_DIR {
-            Some((px as i32, py as i32))
-        }
-        else {
-            None
-        }
-    }).next();
-
-    if starting_node.is_none() {
-        // Not enough info
-        return Ok(false);
-    }
-    let starting_node = starting_node.unwrap();
-
-    // println!("starting node: {:?}", starting_node);
-    // assert!(grid[0][0].possible_states == NONE_DIR && grid[0][0].known_states != NONE_DIR);
-    
     let mut cur_node = starting_node;
     let mut incoming_dir = {
         let mut res = None;
@@ -253,14 +227,16 @@ fn check_continuous_path(grid: &Grid) -> Result<bool, ()> {
         res.unwrap()
     };
     let mut loop_length = 0;
+    let mut visited = HashSet::new();
 
     loop {
+        visited.insert(cur_node);
         let (px, py) = cur_node;
         let tile = grid[py as usize][px as usize];
         
         if tile.possible_states != NONE_DIR {
             // Not solved yet
-            return Ok(false);
+            return Ok((false, visited));
         }
 
         let next_direction = tile.known_states & !incoming_dir;
@@ -291,12 +267,66 @@ fn check_continuous_path(grid: &Grid) -> Result<bool, ()> {
     
     // println!("loop length: {}, expected_len: {}", loop_length, expected_length);
     if loop_length == expected_length {
-        Ok(true)
+        Ok((true, visited))
     }
     else {
         // Contradiction
         return Err(());
     }
+}
+
+fn check_continuous_path(grid: &Grid, changed_indices: &HashSet<(i32, i32)>) -> Result<bool, ()> {
+    // grid is partially solved. Dont assume its fully solved
+    // Return true if there is a continuous path
+    // Return false if not enough info
+    // Return Err if we run into a contradiction
+
+    // let starting_node = (0i32, 0i32);
+    // let starting_node = 
+    let cols = grid[0].len();
+    let mut starting_nodes: HashSet<_> = grid.iter().flatten().enumerate().filter_map(|(n, tile)| {
+        let py = n / cols;
+        let px = n % cols;
+
+        if tile.possible_states == NONE_DIR && tile.known_states != NONE_DIR {
+            Some((px as i32, py as i32))
+        }
+        else {
+            None
+        }
+    }).collect();
+
+    if !changed_indices.is_empty() {
+        // Only consider the changed indices
+        starting_nodes.retain(|x| changed_indices.contains(x));
+    }
+    while !starting_nodes.is_empty() {
+        let candidate = starting_nodes.iter().next().unwrap();
+        let (is_valid, visited) = check_continuous_path_single(grid, *candidate)?;
+        if is_valid {
+            return Ok(true);
+        }
+        
+        // Remove all nodes
+        for x in visited.iter() {
+            starting_nodes.remove(x);
+        }
+    }
+    return Ok(false);
+}
+
+fn get_changed_indices(grid: &Grid, new_grid: &Grid) -> HashSet<(i32, i32)> {
+    let mut ret = HashSet::new();
+
+    for (py, row) in grid.iter().enumerate() {
+        for (px, tile) in row.iter().enumerate() {
+            if tile.clone() != new_grid[py][px].clone() {
+                ret.insert((px as i32, py as i32));
+            }
+        }
+    }
+
+    ret
 }
 
 fn process_grid_deterministic(grid: &Grid) -> Result<Grid, ()> {
@@ -307,8 +337,10 @@ fn process_grid_deterministic(grid: &Grid) -> Result<Grid, ()> {
         // println!("--- Step: {}", i);
         let new_grid = process_grid_once(&grid)?;
 
+        let changed_indices = get_changed_indices(&grid, &new_grid);
+
         // Check if partially solved grid has a small closed loop
-        if check_continuous_path(&new_grid)? {
+        if check_continuous_path(&new_grid, &changed_indices)? {
             return Ok(new_grid);
         }
 
