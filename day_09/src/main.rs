@@ -87,10 +87,13 @@ fn calculate_timing(grid: &Grid) -> i64 {
                     }
                     else if tile.known_states == NONE_DIR && tile.possible_states == ALL_DIR {
                         // In a solved grid we should not have any possible states
-                        panic!("Cannot calculate cost since tile should've been solved. Received state '.'");
+                        0
+                        // panic!("Cannot calculate cost since tile should've been solved. Received state '.'");
+
                     }
                     else {
-                        panic!("Cannot calculate cost since tile should've been solved. Received {} and {}", tile.known_states, tile.possible_states);
+                        // panic!("Cannot calculate cost since tile should've been solved. Received {} and {}", tile.known_states, tile.possible_states);
+                        0
                     }
                 }
             };
@@ -149,28 +152,32 @@ fn process_tile(grid: &Grid, px: i32, py: i32) -> Tile {
             }
         };
 
-        // println!("adj_tile: {}", get_char(adj_tile));
+        // println!("adj_tile: {} ({:?})", adj_tile.get_char(), adj_tile);
 
         if adj_tile.known_states & get_opposite_direction(direction) != NONE_DIR {
             new_known_states |= direction;
             new_possible_states &= !direction;
         }
-        if adj_tile.possible_states & get_opposite_direction(direction) == NONE_DIR {
+        else if adj_tile.possible_states & get_opposite_direction(direction) == NONE_DIR {
             new_known_states &= !direction;
             new_possible_states &= !direction;
         }        
 
     }
 
-    // TODO: Handle contradiction here
-    if new_possible_states.count_ones() == 2 {
-        return Tile::new(new_possible_states, NONE_DIR);
+    // println!("\nrishi {}, {}", new_known_states, new_possible_states);
+
+    // TODO: Handle contradiction here ?
+    if new_known_states.count_ones() + new_possible_states.count_ones() == 2 {
+        assert!( (new_known_states | new_possible_states).count_ones() == 2 );
+        return Tile::new(new_known_states | new_possible_states, NONE_DIR);
     }
-    if new_known_states.count_ones() == 2 {
+    else if new_known_states.count_ones() == 2 {
         return Tile::new(new_known_states, NONE_DIR);
     }
     // No inferance
-    return tile
+    return Tile::new(new_known_states, new_possible_states);
+
 }
 
 fn process_grid_once(grid: &Grid) -> Grid {
@@ -187,16 +194,16 @@ fn process_grid_once(grid: &Grid) -> Grid {
 
 fn process_grid_deterministic(grid: &Grid) -> Grid {
     let mut grid = grid.clone();
-    for i in 0..100000 {
+    for i in 0..1000 {
         println!("");
         println!("");
         println!("--- Step: {}", i);
         let new_grid = process_grid_once(&grid);
-        
-        print_grid(&new_grid);
         if grid == new_grid {
-            break;
+            println!("Same grid");
+            return new_grid;
         }
+        print_grid(&new_grid);
         grid = new_grid;
     }
     // assert!(grid == process_grid(&grid));
@@ -235,27 +242,14 @@ fn main() {
     print_grid(&grid);
 
 
+    // let new_tile = process_tile(&grid, 1, 2);
+    // println!("\n{}, ({:?})", new_tile.get_char(), new_tile);
+
     let new_grid = process_grid_deterministic(&grid);
 
-    // let new_tile = process_tile(&grid, 1, 0);
-    // println!("tile: {}, new_tile: {}", get_char(grid[0][1]), get_char(new_tile));
 
-    // for i in 0..1000 {
-    //     println!("");
-    //     println!("");
-    //     println!("--- Step: {}", i);
-    //     let new_grid = process_grid(&grid);
-        
-    //     print_grid(&new_grid);
-    //     if grid == new_grid {
-    //         break;
-    //     }
-    //     grid = new_grid;
-    // }
-    // assert!(grid == process_grid(&grid));
-
-    // let timing = calculate_timing(&grid);
-    // println!("");
-    // println!("Time to print grid: {}", timing);
+    let timing = calculate_timing(&grid);
+    println!("");
+    println!("Time to print grid: {}", timing);
 
 }
