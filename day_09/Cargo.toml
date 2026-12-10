@@ -2,14 +2,17 @@
 name = "day_09"
 version = "0.1.0"
 edition = "2024"
+default-run = "part2"
 
 [dependencies]
 itertools = "0.15.0"
 
+# cargo run --bin part1
 [[bin]]
 name = "part1"
 path = "src/part1.rs"
 
+# cargo run --bin part2
 [[bin]]
 name = "part2"
 path = "src/part2.rs"
