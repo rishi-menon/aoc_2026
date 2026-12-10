@@ -74,29 +74,27 @@ fn calculate_timing(grid: &Grid) -> i64 {
     let mut timing: i64 = 0;
     for (py, row) in grid.iter().enumerate() {
         for (px, tile) in row.iter().enumerate() {
-            let base_cost = match tile.known_states {
-                C1 => 2, // '|'
-                C2 => 3, // '-'
-                C3 => 5, // 'F'
-                C4 => 7, // '7'
-                C5 => 11, // 'L'
-                C6 => 13, // 'J'
-                _ => {
-                    if tile.known_states == NONE_DIR && tile.possible_states == NONE_DIR {
-                        0
-                    }
-                    else if tile.known_states == NONE_DIR && tile.possible_states == ALL_DIR {
-                        // In a solved grid we should not have any possible states
-                        0
-                        // panic!("Cannot calculate cost since tile should've been solved. Received state '.'");
-
-                    }
-                    else {
-                        // panic!("Cannot calculate cost since tile should've been solved. Received {} and {}", tile.known_states, tile.possible_states);
-                        0
-                    }
-                }
+            let base_cost: i64 = 
+            if tile.possible_states == NONE_DIR {
+                let _cost = match tile.known_states {
+                    C1 => 2, // '|'
+                    C2 => 3, // '-'
+                    C3 => 5, // 'F'
+                    C4 => 7, // '7'
+                    C5 => 11, // 'L'
+                    C6 => 13, // 'J'
+                    NONE_DIR => 0,
+                    _ => panic!("Should never happen"),
+                };
+                _cost
+            }
+            else if tile.possible_states == ALL_DIR && tile.known_states == NONE_DIR {
+                0
+            }
+            else {
+                panic!("{}, {}, ({:?})", px, py, tile)
             };
+
             let position_factor = 1 + 1000 * (px as i64) + 1 * (py as i64);
             timing += base_cost * position_factor;
         }
@@ -176,7 +174,8 @@ fn process_tile(grid: &Grid, px: i32, py: i32) -> Tile {
         return Tile::new(new_known_states, NONE_DIR);
     }
     // No inferance
-    return Tile::new(new_known_states, new_possible_states);
+    // return Tile::new(new_known_states, new_possible_states);
+    return tile;
 
 }
 
@@ -213,7 +212,8 @@ fn process_grid_deterministic(grid: &Grid) -> Grid {
 fn main() {
     println!("Hello, world!");
     
-    let file_path = "src/input.txt";
+    // let file_path = "src/input.txt";
+    let file_path = "src/input_main.txt";
 
     let mut grid = Grid::new();
     for line in fs::read_to_string(file_path).expect("Should have been able to read the file").lines() {
