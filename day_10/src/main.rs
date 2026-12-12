@@ -1,6 +1,9 @@
-use std::{collections::{HashSet, VecDeque}, fs, panic, print, println, vec};
+use std::{collections::{BTreeSet, HashSet, VecDeque}, fs, io::{self, Write}, panic, print, println, thread, time::Duration, vec, write, writeln};
 use itertools::Itertools;
 use itertools::iproduct;
+
+
+const ANIMATE: bool = true;
 
 #[derive(Debug, Clone)]
 struct Grid {
@@ -37,117 +40,120 @@ impl Grid {
     }
 }
 
-fn bfs(grid: &Grid, start_pos: &(i32, i32)) -> Vec<i32> {
-    let end_poss = &grid.end_positions;
-    let mut dists = vec![-1; end_poss.len()];
-    let mut dists_count = 0;
+fn update_grid(map_walls: &Vec<Vec<bool>>, start_positions: &BTreeSet<(i32, i32)>, end_positions: &BTreeSet<(i32, i32)>) {
+    let mut out = io::stdout().lock();
+    write!(out, "\x1b[2J\x1b[H");
+    
+    // Print grid
+    for (py, row) in map_walls.iter().enumerate() {
+        for (px, wall) in row.iter().enumerate() {
+            let cur_pos = (px as i32, py as i32);
+            if start_positions.contains(&cur_pos) {
+                // println!("\x1b[31mThis is red\x1b[0m");
+                write!(out, "\x1b[31m@\x1b[0m");
+            }
+            else if end_positions.contains(&cur_pos) {
+                write!(out, "\x1b[32mS\x1b[0m");
+            }
+            else if *wall == true {
+                write!(out, "#");
+            }
+            else {
+                write!(out, " ");
+            }
+        }
+        writeln!(out, "");
+    }
+    
+    out.flush().unwrap();
+}
 
+fn bfs(grid: &Grid, animate: bool, debug_target: String) -> (i32, String) {
     let nx = grid.map_walls[0].len() as i32;
     let ny = grid.map_walls.len() as i32;
+
+    let num_start = grid.start_positions.len();
 
     let mut queue = VecDeque::new();
     let mut seen = HashSet::new();
 
-    queue.push_back((start_pos.0, start_pos.1, 0));
-    while !queue.is_empty() {
-        let (px, py, dist) = queue.pop_front().unwrap();
-        // println!("dist: {}", dist);
+    let mut pos = BTreeSet::new();
+    for p in grid.start_positions.iter() {
+        pos.insert(*p);
+    }
+    
+    let mut target = BTreeSet::new();
+    for p in grid.end_positions.iter() {
+        target.insert(*p);
+    }
 
-        if seen.contains(&(px, py)) {
+    queue.push_back((pos, 0, String::new()));
+
+    while !queue.is_empty() {
+        let (pts, dist, debug_info) = queue.pop_front().unwrap();
+        assert!(pts.len() == num_start);
+
+        if seen.contains(&pts) {
             continue;
         }
-        seen.insert((px, py));
+        seen.insert(pts.clone());
 
-        let index = end_poss.iter().enumerate().find_map(|(index, x)| {
-            if *x == (px, py) {
-                Some(index as i32)
-            }
-            else {
-                None
-            }
-        });
-        // println!("  found index: {:?}", index);
-
-        if let Some(index) = index {
-            dists[index as usize] = dist;
-            dists_count += 1;
-            if dists_count == end_poss.len() {
-                break;
+        if animate {
+            if debug_target.starts_with(&debug_info) {
+                update_grid(&grid.map_walls, &pts, &target);
+                println!("\nDepth: {}", dist);
+                thread::sleep(Duration::from_millis(200));
             }
         }
 
+        // println!("\nDepth: {}, {}", dist, debug_info);
+        if pts == target {
+            return (dist, debug_info)
+        }
 
-        for (dx, dy) in [
-            (1, 0),
-            (-1, 0),
-            (0, 1),
-            (0, -1),
+        // Do the step
+        for (dx, dy, index) in [
+            (0, -1, 'U'), // up
+            (1, 0, 'R'), // right
+            (0, 1, 'D'), // down
+            (-1, 0, 'L'), // left
         ] {
-            let new_x = px + dx;
-            let new_y = py + dy;
-
-            if 
-                0 <= new_x && new_x < nx &&
-                0 <= new_y && new_y < ny &&
-                grid.map_walls[new_y as usize][new_x as usize] == false
-            {
-                queue.push_back((new_x, new_y, dist+1));
+            let mut new_pts = BTreeSet::new();
+            for pt in pts.iter() {
+                let new_pt = (pt.0 + dx, pt.1 + dy);
+                if grid.map_walls[new_pt.1 as usize][new_pt.0 as usize] {
+                    new_pts.insert(pt.clone());
+                }
+                else {
+                    new_pts.insert(new_pt);
+                }
             }
+
+            if new_pts.len() != num_start {
+                // Robots overlap
+                continue;
+            }
+
+            let mut d = debug_info.clone();
+            d.push(index);
+            queue.push_back((new_pts, dist+1, d));
         }
+
     }
 
-    dists
+    return (-1, String::new());
 }
-
 fn count_grid(grid: &Grid) -> i32 {
     assert_eq!(grid.start_positions.len(), grid.end_positions.len());
+    let (result, debug_target) = bfs(grid, false, String::new());
 
-    let mut all_end_pos = Vec::new();
-    let mut all_valid_pos = Vec::new();
-    
-    for start_pos in grid.start_positions.iter() {
-        let result = bfs(grid, start_pos);
-        let x: Vec<_> = result.iter().enumerate().filter_map(|(index, x)| {
-            if *x == -1 {
-                None
-            }
-            else {
-                Some(index)
-            }
-        }).collect();
-        // println!("Finished bfs: {:?}", result);
-        // println!("Valid pos: {:?}", x);
-        all_valid_pos.push(x);
-        all_end_pos.push(result);
+    if ANIMATE {
+        bfs(grid, true, debug_target);
     }
-
-
-    let mut min_dist = i32::MAX;
-    for perm in all_valid_pos.iter().multi_cartesian_product() {
-        // println!("Perm: {:?}", perm);
-        
-        let mut sum = 0;
-        let mut valid = true;
-
-        for (dists, index) in all_end_pos.iter().zip(perm) {
-            let d = dists[*index as usize];
-            if d == -1 {
-                valid = false;
-                break
-            }
-            sum += d;
-        }
-
-        if valid {
-            min_dist = i32::min(min_dist, sum);
-        }
-    }
-
-    assert!(min_dist != i32::MAX);
-    min_dist
+    return result;
 }
 
-fn part1(file_path: &str) -> u64 {
+fn part2(file_path: &str) -> u64 {
 
     let mut grids = Vec::new();
 
@@ -213,9 +219,10 @@ fn part1(file_path: &str) -> u64 {
 }
 fn main() {
     // let file_path = "src/input_test.txt";
-    // let file_path = "src/input.txt";
-    let file_path = "src/input_main.txt";
-    part1(file_path);
+    let file_path = "src/input.txt";
+    // let file_path = "src/input_main.txt";
+    part2(file_path);
+
 }
 
 
@@ -225,6 +232,6 @@ mod tests {
 
     #[test]
     fn grid_1() {
-        assert_eq!(part1("src/input_test.txt"), 48384u64);
+        assert_eq!(part2("src/input_test.txt"), 48384u64);
     }
 }
