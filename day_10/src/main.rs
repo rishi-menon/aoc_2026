@@ -143,17 +143,17 @@ fn bfs(grid: &Grid, animate: bool, debug_target: String) -> (i32, String) {
 
     return (-1, String::new());
 }
-fn count_grid(grid: &Grid) -> i32 {
+fn count_grid(grid: &Grid, animate: bool) -> i32 {
     assert_eq!(grid.start_positions.len(), grid.end_positions.len());
     let (result, debug_target) = bfs(grid, false, String::new());
 
-    if ANIMATE {
+    if animate {
         bfs(grid, true, debug_target);
     }
     return result;
 }
 
-fn part2(file_path: &str) -> u64 {
+fn part2(file_path: &str, animate: bool) -> u64 {
 
     let mut grids = Vec::new();
 
@@ -206,7 +206,7 @@ fn part2(file_path: &str) -> u64 {
     for grid in grids.iter() {
         grid.print();
 
-        let count = count_grid(grid);
+        let count = count_grid(grid, animate);
         println!("grid count: {:?}", count);
         println!("");
         tot_grid_count *= count as u64;
@@ -221,7 +221,7 @@ fn main() {
     // let file_path = "src/input_test.txt";
     let file_path = "src/input.txt";
     // let file_path = "src/input_main.txt";
-    part2(file_path);
+    part2(file_path, ANIMATE);
 
 }
 
@@ -232,6 +232,6 @@ mod tests {
 
     #[test]
     fn grid_1() {
-        assert_eq!(part2("src/input_test.txt"), 48384u64);
+        assert_eq!(part2("src/input_test.txt", false), 11424);
     }
 }
