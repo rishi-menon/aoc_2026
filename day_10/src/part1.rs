@@ -121,10 +121,11 @@ fn count_grid(grid: &Grid) -> i32 {
         all_end_pos.push(result);
     }
 
+    println!("{:?}", all_valid_pos);
 
     let mut min_dist = i32::MAX;
     for perm in all_valid_pos.iter().multi_cartesian_product() {
-        // println!("Perm: {:?}", perm);
+        println!("Perm: {:?}", perm);
         
         let mut sum = 0;
         let mut valid = true;

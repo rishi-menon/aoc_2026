@@ -3,7 +3,7 @@ use itertools::Itertools;
 use itertools::iproduct;
 
 
-const ANIMATE: bool = true;
+const ANIMATE: bool = false;
 
 #[derive(Debug, Clone)]
 struct Grid {
